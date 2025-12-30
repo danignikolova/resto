@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калкулатор на ресто - BGN ⇄ EUR</title>
+    <style>
+        :root { --primary: #2563eb; --bg: #f8fafc; --text: #1e293b; --facebook: #1877f2; --viber: #7360f2; --copy: #64748b; --success: #22c55e; --danger: #ef4444; }
+        
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: var(--bg); color: var(--text); 
+            display: flex; flex-direction: column; align-items: center; 
+            padding: 20px; min-height: 100vh; margin: 0; position: relative; overflow-x: hidden;
+        }
+
+        body::before, body::after {
+            position: fixed; top: 50%; transform: translateY(-50%);
+            font-size: 15vw; font-weight: 900; color: rgba(37, 99, 235, 0.05); z-index: -1; user-select: none;
+        }
+        body::before { content: "лв."; left: 5%; }
+        body::after { content: "€"; right: 5%; }
+
+        .main-title { 
+            color: var(--primary); margin-top: 10px; margin-bottom: 20px; 
+            font-size: 1.3rem; font-weight: bold; text-transform: uppercase; 
+            letter-spacing: 0.5px; text-align: center; 
+        }
+
+        .card { background: white; padding: 25px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 450px; position: relative; }
+        
+        .header-container { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+        h2 { margin: 0; color: var(--primary); font-size: 1.1rem; font-weight: 600; }
+        
+        .stats-container { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; }
+        .stat-box { background: #f1f5f9; padding: 5px 8px; border-radius: 6px; border: 1px solid #cbd5e1; font-weight: bold; }
+        
+        .vote-buttons { display: flex; gap: 5px; }
+        .vote-btn { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; cursor: pointer; padding: 5px 8px; display: flex; align-items: center; gap: 4px; font-size: 0.8rem; transition: all 0.2s; }
+        .vote-btn.active-like { background: var(--success); color: white; border-color: var(--success); }
+        .vote-btn.active-dislike { background: var(--danger); color: white; border-color: var(--danger); }
+
+        .section-title { font-weight: bold; font-size: 0.9em; margin: 15px 0 8px; color: #64748b; text-transform: uppercase; }
+        .input-row { display: flex; gap: 12px; margin-bottom: 12px; }
+        .field { flex: 1; }
+        label { display: block; font-size: 0.8em; margin-bottom: 4px; font-weight: 600; }
+        input { width: 100%; padding: 12px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 1rem; box-sizing: border-box; }
+        input[readonly] { background: #f1f5f9; cursor: not-allowed; font-weight: bold; }
+        
+        .result-panel { background: #eff6ff; padding: 15px; border-radius: 10px; text-align: center; border: 1px dashed var(--primary); margin: 20px 0; }
+        .result-val { font-size: 1.2rem; font-weight: bold; color: var(--primary); }
+        
+        .btn-reset { width: 100%; padding: 12px; background: #94a3b8; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; margin-bottom: 15px; }
+        
+        /* Мрежа за бутоните за споделяне */
+        .share-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; }
+        .btn-share { padding: 10px 5px; color: white; border-radius: 8px; cursor: pointer; font-weight: bold; text-decoration: none; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; border: none; }
+        .bg-fb { background: var(--facebook); }
+        .bg-viber { background: var(--viber); }
+        .bg-copy { background: var(--copy); }
+        
+        .instructions-box { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 15px; margin-top: 20px; font-size: 0.9em; border-radius: 4px; display: none; line-height: 1.5; text-align: left; }
+        .btn-toggle { background: none; border: 1px solid var(--primary); color: var(--primary); cursor: pointer; padding: 8px; border-radius: 6px; font-size: 0.8em; width: 100%; margin-top: 10px; }
+        
+        footer { margin-top: 30px; font-size: 0.85rem; color: #64748b; text-align: center; padding-bottom: 20px; border-top: 1px solid #e2e8f0; width: 100%; max-width: 450px; padding-top: 15px; }
+    </style>
+</head>
+<body>
+
+<h1 class="main-title">Калкулатор на ресто</h1>
+
+<div class="card">
+    <div class="header-container">
+        <h2>BGN ⇄ EUR</h2>
+        <div class="stats-container">
+            <div class="stat-box" title="Посещения">👁️ <span id="viewCount">0</span></div>
+            <div class="stat-box" title="Споделяния">🔗 <span id="shareCount">0</span></div>
+            <div class="vote-buttons">
+                <button class="vote-btn" id="likeBtn" onclick="vote('like')">👍 <span id="likeCount">0</span></button>
+                <button class="vote-btn" id="dislikeBtn" onclick="vote('dislike')">👎 <span id="dislikeCount">0</span></button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="section-title">1. Сметка</div>
+    <div class="input-row">
+        <div class="field"><label>Лева (BGN)</label><input type="number" id="billBgn" placeholder="0.00" step="0.01"></div>
+        <div class="field"><label>Евро (EUR)</label><input type="number" id="billEur" placeholder="0.00" step="0.01"></div>
+    </div>
+
+    <div class="section-title">2. Платена сума</div>
+    <div class="input-row">
+        <div class="field"><label>В Лева</label><input type="number" id="paidBgn" placeholder="0.00" step="0.01"></div>
+        <div class="field"><label>В Евро</label><input type="number" id="paidEur" placeholder="0.00" step="0.01"></div>
+    </div>
+
+    <div class="result-panel">
+        <div style="font-size: 0.8em; margin-bottom: 5px;">ОБЩО ДЪЛЖИМО РЕСТО:</div>
+        <div class="result-val" id="totalChangeDisp">0.00 BGN / 0.00 EUR</div>
+    </div>
+
+    <div class="section-title">3. Комбинирано връщане</div>
+    <div class="input-row">
+        <div class="field"><label>Върнати BGN</label><input type="number" id="retBgnInput" placeholder="Въведи BGN"></div>
+        <div class="field"><label>Остатък в EUR</label><input type="text" id="remEurOutput" readonly placeholder="0.00"></div>
+    </div>
+    <div class="input-row">
+        <div class="field"><label>Върнати EUR</label><input type="number" id="retEurInput" placeholder="Въведи EUR"></div>
+        <div class="field"><label>Остатък в BGN</label><input type="text" id="remBgnOutput" readonly placeholder="0.00"></div>
+    </div>
+
+    <button class="btn-reset" onclick="resetAll()">Нулиране на полетата</button>
+    
+    <div class="share-grid">
+        <button class="btn-share bg-fb" onclick="share('facebook')">Facebook</button>
+        <button class="btn-share bg-viber" onclick="share('viber')">Viber</button>
+        <button class="btn-share bg-copy" id="copyBtn" onclick="share('copy')">Копирай линк</button>
+    </div>
+
+    <button class="btn-toggle" onclick="toggleInstructions()">Как да добавя като приложение?</button>
+    
+    <div id="instructions" class="instructions-box">
+        <strong>Указания за инсталиране:</strong>
+        <ol>
+            <li>Отворете сайта през браузъра на вашия телефон.</li>
+<li>Натиснете трите точки горе вдясно на браузъра и изберете "Добавяне към началния екран" (Add to Home Screen).</li>         <li>Сайтът ще се появи като икона сред другите ви приложения. Той ще се отваря и държи точно като истинско приложение.</li>
+        </ol>
+    </div>
+</div>
+
+<footer>created by: Йорданка Николова</footer>
+
+<script>
+    const RATE = 1.95583;
+
+    let views = parseInt(localStorage.getItem('page_views')) || 0;
+    let likes = parseInt(localStorage.getItem('vote_likes')) || 0;
+    let dislikes = parseInt(localStorage.getItem('vote_dislikes')) || 0;
+    let shares = parseInt(localStorage.getItem('total_shares')) || 0;
+    let userVote = localStorage.getItem('user_voted');
+
+    views++;
+    localStorage.setItem('page_views', views);
+
+    document.getElementById('viewCount').innerText = views;
+    document.getElementById('likeCount').innerText = likes;
+    document.getElementById('dislikeCount').innerText = dislikes;
+    document.getElementById('shareCount').innerText = shares;
+
+    if (userVote === 'like') document.getElementById('likeBtn').classList.add('active-like');
+    if (userVote === 'dislike') document.getElementById('dislikeBtn').classList.add('active-dislike');
+
+    const billBgn = document.getElementById('billBgn'), billEur = document.getElementById('billEur');
+    const paidBgn = document.getElementById('paidBgn'), paidEur = document.getElementById('paidEur');
+    const totalChangeDisp = document.getElementById('totalChangeDisp');
+    const retBgnInput = document.getElementById('retBgnInput'), remEurOutput = document.getElementById('remEurOutput');
+    const retEurInput = document.getElementById('retEurInput'), remBgnOutput = document.getElementById('remBgnOutput');
+
+    function updateBill(source) {
+        if (source === 'bgn') billEur.value = billBgn.value ? (billBgn.value / RATE).toFixed(2) : "";
+        else billBgn.value = billEur.value ? (billEur.value * RATE).toFixed(2) : "";
+        calculateChange();
+    }
+
+    function updatePaid(source) {
+        if (source === 'bgn') paidEur.value = paidBgn.value ? (paidBgn.value / RATE).toFixed(2) : "";
+        else paidBgn.value = paidEur.value ? (paidEur.value * RATE).toFixed(2) : "";
+        calculateChange();
+    }
+
+    function calculateChange() {
+        const totalBillBgn = parseFloat(billBgn.value) || 0;
+        const totalPaidBgn = parseFloat(paidBgn.value) || 0;
+        let changeBgn = Math.max(0, totalPaidBgn - totalBillBgn);
+        totalChangeDisp.innerText = `${changeBgn.toFixed(2)} BGN / ${(changeBgn / RATE).toFixed(2)} EUR`;
+        updatePartialReturn();
+    }
+
+    function updatePartialReturn() {
+        const totalChangeBgn = Math.max(0, (parseFloat(paidBgn.value) || 0) - (parseFloat(billBgn.value) || 0));
+        const rBgn = parseFloat(retBgnInput.value) || 0;
+        remEurOutput.value = ((totalChangeBgn - rBgn) / RATE > 0) ? ((totalChangeBgn - rBgn) / RATE).toFixed(2) + " €" : "0.00 €";
+        const rEur = parseFloat(retEurInput.value) || 0;
+        remBgnOutput.value = (totalChangeBgn - (rEur * RATE) > 0) ? (totalChangeBgn - (rEur * RATE)).toFixed(2) + " лв." : "0.00 лв.";
+    }
+
+    function vote(type) {
+        const lBtn = document.getElementById('likeBtn'), dBtn = document.getElementById('dislikeBtn');
+        if (userVote === type) {
+            if (type === 'like') { likes--; lBtn.classList.remove('active-like'); }
+            else { dislikes--; dBtn.classList.remove('active-dislike'); }
+            userVote = null;
+        } else {
+            if (userVote === 'like') { likes--; lBtn.classList.remove('active-like'); }
+            if (userVote === 'dislike') { dislikes--; dBtn.classList.remove('active-dislike'); }
+            if (type === 'like') { likes++; lBtn.classList.add('active-like'); }
+            else { dislikes++; dBtn.classList.add('active-dislike'); }
+            userVote = type;
+        }
+        localStorage.setItem('vote_likes', likes);
+        localStorage.setItem('vote_dislikes', dislikes);
+        localStorage.setItem('user_voted', userVote || "");
+        document.getElementById('likeCount').innerText = likes;
+        document.getElementById('dislikeCount').innerText = dislikes;
+    }
+
+    function share(platform) {
+        const url = window.location.href;
+        const text = "Калкулатор на ресто BGN ⇄ EUR: ";
+        
+        shares++;
+        localStorage.setItem('total_shares', shares);
+        document.getElementById('shareCount').innerText = shares;
+
+        if (platform === 'facebook') {
+            window.open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url), '_blank');
+        } else if (platform === 'viber') {
+            window.open('viber://forward?text=' + encodeURIComponent(text + url), '_blank');
+        } else if (platform === 'copy') {
+            navigator.clipboard.writeText(url).then(() => {
+                const copyBtn = document.getElementById('copyBtn');
+                const originalText = copyBtn.innerText;
+                copyBtn.innerText = "Копиран!";
+                copyBtn.style.background = "#22c55e";
+                setTimeout(() => {
+                    copyBtn.innerText = originalText;
+                    copyBtn.style.background = "";
+                }, 2000);
+            });
+        }
+    }
+
+    function resetAll() {
+        document.querySelectorAll('input').forEach(i => i.value = "");
+        totalChangeDisp.innerText = "0.00 BGN / 0.00 EUR";
+    }
+
+    function toggleInstructions() {
+        const box = document.getElementById('instructions');
+        box.style.display = box.style.display === 'block' ? 'none' : 'block';
+    }
+
+    billBgn.addEventListener('input', () => updateBill('bgn'));
+    billEur.addEventListener('input', () => updateBill('eur'));
+    paidBgn.addEventListener('input', () => updatePaid('bgn'));
+    paidEur.addEventListener('input', () => updatePaid('eur'));
+    retBgnInput.addEventListener('input', updatePartialReturn);
+    retEurInput.addEventListener('input', updatePartialReturn);
+</script>
+
+</body>
+</html>
